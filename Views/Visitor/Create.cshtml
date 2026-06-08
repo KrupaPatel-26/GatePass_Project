@@ -1,0 +1,93 @@
+﻿@model GatePass.Models.Visitor
+
+<!-- Link the CSS file -->
+<link rel="stylesheet" href="~/css/visitor-form.css" />
+
+<div class="visitor-form-container">
+    <img src="~/L&Tlogo.png" />
+    
+    <h2>Visitor Pass</h2>
+    <form asp-action="Create">
+        <div class="form-group row">
+            <div class="col-md-6">
+                <label asp-for="FullName" class="control-label"></label>
+                <input asp-for="FullName" class="form-control" placeholder="Enter full name" />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Department" class="control-label"></label>
+                <input asp-for="Department" class="form-control" placeholder="Enter department" />
+                <span asp-validation-for="Department" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="form-group row">
+            <div class="col-md-6">
+                <label asp-for="ArrivalTime" class="control-label"></label>
+                <input asp-for="ArrivalTime" class="form-control" type="datetime-local" />
+                <span asp-validation-for="ArrivalTime" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Email" class="control-label"></label>
+                <input asp-for="Email" class="form-control" placeholder="Enter email" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="form-group row">
+            <div class="col-md-6">
+                <label asp-for="PhoneNumber" class="control-label"></label>
+                <input asp-for="PhoneNumber" class="form-control" placeholder="Enter phone number" />
+                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-12">
+                    <label asp-for="Purpose" class="control-label"></label>
+                    <input asp-for="Purpose" class="form-control" placeholder="Enter purpose of visit" />
+                    <span asp-validation-for="Purpose" class="text-danger"></span>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- New Fields -->
+        <div class="form-group row">
+            <div class="col-md-6">
+                <label asp-for="EmployeeToMeet" class="control-label"></label>
+                <input asp-for="EmployeeToMeet" class="form-control" placeholder="Enter employee to meet" />
+                <span asp-validation-for="EmployeeToMeet" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="SbuUnit" class="control-label"></label>
+                <input asp-for="SbuUnit" class="form-control" placeholder="Enter SBU/Unit" />
+                <span asp-validation-for="SbuUnit" class="text-danger"></span>
+            </div>
+        </div>
+
+        
+
+        <div class="form-group">
+            <input type="submit" value="Create" class="btn btn-primary" />
+        </div>
+    </form>
+</div>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelector("form").addEventListener("submit", function (event) {
+            var arrivalTimeInput = document.querySelector("#ArrivalTime");
+            var arrivalTime = new Date(arrivalTimeInput.value);
+            var today = new Date();
+
+            // Set today's date at 23:59:59 to allow any time today
+            today.setHours(23, 59, 59, 999);
+
+            if (arrivalTime > today) {
+                alert("Arrival time cannot be beyond today.");
+                event.preventDefault(); // Prevent form submission
+            }
+        });
+    });
+</script>

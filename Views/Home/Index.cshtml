@@ -1,0 +1,34 @@
+﻿@{
+    ViewBag.Title = "GatePass Home";
+}
+
+<link rel="stylesheet" href="~/css/home.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+
+
+<div class="home-container">
+    <div class="home-left">
+        <h1>Welcome</h1>
+        <h2>to L&T KnowledgeCity</h2>
+        <img src="~/qr.jpg" alt="QR Code" />
+    </div>
+    <div class="home-right">
+        <div class="home-options">
+            <div class="home-option">
+                <a href="/Visitor/Index" class="btn">
+                    Create Visitor Pass
+                </a>
+            </div>
+            <div class="home-option">
+                <a href="/Employee/BadgeRequestedConfirmation" class="btn">
+                    Create Employee Pass
+                </a>
+            </div>
+        </div>
+    </div>
+    <br /><br />
+    <footer class="home-footer">
+        <p>&copy; L&T Gatepass System</p>
+    </footer>
+</div>

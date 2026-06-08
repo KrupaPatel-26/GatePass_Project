@@ -1,0 +1,360 @@
+﻿@model List<GatePass.Models.Visitor>
+
+<!-- Link the main CSS file and Font Awesome -->
+<link rel="stylesheet" href="~/css/visitor-list.css" />
+<link rel="stylesheet" href="~/css/visitor-list-filter.css" />
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+<!-- Filter controls can be added before the table -->
+<div class="visitor-list-container" style="box-shadow: 0px 4px 6px gray;">
+    <img src="~/L&Tlogo.png" alt="Logo" />
+
+    <!-- Search Bar and Items Per Page -->
+    <div class="search-items-container">
+        <!-- Search Bar (left) -->
+        <input type="text" id="searchInput" placeholder="Search by Name" class="search-bar" />
+
+        <!-- Items Per Page (right) -->
+        <div class="items-per-page-group">
+            <label for="itemsPerPage">Items per page:</label>
+            <select id="itemsPerPage" class="items-per-page">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="15">15</option>
+                <option value="20">20</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- New Filter Container -->
+    <div class="filter-container">
+        <!-- Status Filter -->
+        <div class="status-filter" style="display:inline-block; margin-right: 20px;">
+            <label for="statusFilter">Filter by Status:</label>
+            <select id="statusFilter">
+                <option value="all">All</option>
+                <option value="active">Active</option>
+                <option value="departed">Departed</option>
+            </select>
+        </div>
+        <!-- Arrival Time Filter -->
+        <div class="arrival-filter" >
+            <label for="arrivalFilter">Filter by Arrival Time:</label>
+            <select id="arrivalFilter">
+                <option value="all">All</option>
+                <option value="today">Today</option>
+                <option value="thisWeek">This Week</option>
+                <option value="thisMonth">This Month</option>
+                <option value="thisYear">This Year</option>
+                <option value="custom">Custom</option>
+            </select>
+            <!-- Custom Date Inputs (hidden by default) -->
+            <div id="customDateInputs">
+                <input type="date" id="startDate"> to
+                <input type="date" id="endDate">
+                <button id="applyDateFilter">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating '+' Button -->
+    <a href="/Visitor/Create" class="add-visitor-btn">+</a>
+
+    <!-- Visitor Table -->
+    <table class="visitor-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Contact Number</th>
+                <th>Check-in Time</th>
+                <th>Scan QR Code</th>
+                <th>Generate Slip</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="visitorTableBody">
+            @foreach (var visitor in Model)
+            {
+               
+                // data-status: "departed" if status is "inactive", otherwise "active"
+                // data-arrival: formatted as yyyy-MM-dd for easier parsing
+                <tr data-status="@(visitor.Status == "inactive" ? "departed" : "active")" data-arrival="@visitor.ArrivalTime.ToString("yyyy-MM-dd")">
+                    <td data-label="Name">@visitor.FullName</td>
+                    <td data-label="PhoneNumber">@visitor.PhoneNumber</td>
+                    <td data-label="ArrivalTime">@visitor.ArrivalTime</td>
+                    <td data-label="QR Code" class="qr-code-container">
+                        @if (!string.IsNullOrEmpty(visitor.Barcode))
+                        {
+                            <a href="#" class="qr-code-link" data-qrcode="data:image/png;base64,@visitor.Barcode">
+                                <img src="data:image/png;base64,@visitor.Barcode" alt="QR Code" />
+                            </a>
+                        }
+                        else
+                        {
+                            <p>No QR Code available</p>
+                        }
+                    </td>
+                    <td data-label="Generate Slip">
+                        <a href="/Visitor/Details/@visitor.Id" class="btn btn-info" title="Print Slip">
+                            <i class="fas fa-print"></i>
+                        </a>
+                    </td>
+                    <td data-label="Status">
+                        @if (visitor.Status == "inactive")
+                        {
+                            <!-- If visitor is inactive (i.e. badge issued/Departed) -->
+                            <label class="switch">
+                                <input type="checkbox" class="off-toggle" data-id="@visitor.Id" checked disabled>
+                                <span class="slider"></span>
+                            </label>
+                            <span class="status-text status-departed">Departed</span>
+                        }
+                        else
+                        {
+                            <!-- Otherwise, the badge is active -->
+                            <label class="switch">
+                                <input type="checkbox" class="off-toggle" data-id="@visitor.Id">
+                                <span class="slider"></span>
+
+                            </label>
+
+                        }
+                    </td>
+
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- Pagination Controls -->
+    
+    <div class="pagination">
+        <button id="prevPage">Previous</button>
+        <span id="pageNumber">1</span>
+        <button id="nextPage">Next</button>
+        
+    </div>
+    <div class="home" style="text-align:right; font-size:30px";>
+        <a href="/Home/Index"><i class="fas fa-home"></i></a>
+    </div>
+
+   
+    
+</div>
+
+<!-- Modal for displaying QR Code -->
+<div id="qrCodeModal" class="modal">
+    <span class="close">&times;</span>
+    <img class="modal-content" id="modalImage" alt="QR Code" />
+    <div id="caption"></div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Initialize variables
+        var currentPage = 1;
+        var itemsPerPage = parseInt(document.getElementById("itemsPerPage").value);
+        // Store all rows in an array for filtering
+        var allRows = Array.from(document.querySelectorAll("#visitorTableBody tr"));
+
+        // Function to filter rows based on search, status, and arrival filters
+        function filterRows() {
+            var searchValue = document.getElementById("searchInput").value.toLowerCase();
+            var statusFilter = document.getElementById("statusFilter").value; // "all", "active", "departed"
+            var arrivalFilter = document.getElementById("arrivalFilter").value; // "all", "today", etc.
+            var startDate = document.getElementById("startDate").value;
+            var endDate = document.getElementById("endDate").value;
+            var now = new Date();
+
+            return allRows.filter(row => {
+                // Filter by search (Name)
+                var name = row.querySelector("td[data-label='Name']").textContent.toLowerCase();
+                if (!name.includes(searchValue)) return false;
+
+                // Filter by status using the data-status attribute
+                var rowStatus = row.getAttribute("data-status"); // "active" or "departed"
+                if (statusFilter !== "all" && rowStatus !== statusFilter) return false;
+
+              
+
+                // Filter by arrival time using the data-arrival attribute
+                var arrivalStr = row.getAttribute("data-arrival");
+                if (!arrivalStr) return false;
+                var arrivalDate = new Date(arrivalStr);
+                if (arrivalFilter !== "all") {
+                    switch (arrivalFilter) {
+                        case "today":
+                            if (arrivalDate.toDateString() !== now.toDateString()) return false;
+                            break;
+                        case "thisWeek":
+                            var dayOfWeek = now.getDay() || 7; // treat Sunday as 7
+                            var monday = new Date(now);
+                            monday.setDate(now.getDate() - dayOfWeek + 1);
+                            var sunday = new Date(monday);
+                            sunday.setDate(monday.getDate() + 6);
+                            if (arrivalDate < monday || arrivalDate > sunday) return false;
+                            break;
+                        case "thisMonth":
+                            if (arrivalDate.getMonth() !== now.getMonth() || arrivalDate.getFullYear() !== now.getFullYear())
+                                return false;
+                            break;
+                        case "thisYear":
+                            if (arrivalDate.getFullYear() !== now.getFullYear()) return false;
+                            break;
+                        case "custom":
+                            if (startDate && endDate) {
+                                var start = new Date(startDate);
+                                var end = new Date(endDate);
+                                if (arrivalDate < start || arrivalDate > end) return false;
+                                
+                            }
+                            break;
+                    }
+                }
+                return true;
+            });
+        }
+
+        // Update table display with pagination based on filtered rows
+        function updateTableDisplay() {
+            var filteredRows = filterRows();
+            // Hide all rows
+            allRows.forEach(row => row.style.display = "none");
+            // Show only rows that fall within the current page range
+            filteredRows.forEach((row, index) => {
+                if (index >= (currentPage - 1) * itemsPerPage && index < currentPage * itemsPerPage) {
+                    row.style.display = "";
+                }
+            });
+            document.getElementById("pageNumber").textContent = currentPage;
+        }
+
+        // Event listeners for filters
+        document.getElementById("searchInput").addEventListener("keyup", function () {
+            currentPage = 1;
+            updateTableDisplay();
+        });
+        document.getElementById("statusFilter").addEventListener("change", function () {
+            currentPage = 1;
+            updateTableDisplay();
+        });
+        document.getElementById("arrivalFilter").addEventListener("change", function () {
+            currentPage = 1;
+            if (this.value === "custom") {
+                document.getElementById("customDateInputs").style.display = "inline-block";
+            } else {
+                document.getElementById("customDateInputs").style.display = "none";
+            }
+            updateTableDisplay();
+        });
+            document.getElementById("applyDateFilter").addEventListener("click", function () {
+        var startDateValue = document.getElementById("startDate").value;
+        var endDateValue = document.getElementById("endDate").value;
+
+        // Validate that both dates are provided.
+        if (!startDateValue || !endDateValue) {
+            alert("Please select both a start and an end date.");
+            return;
+        }
+
+        // Convert to Date objects.
+        var startDate = new Date(startDateValue);
+        var endDate = new Date(endDateValue);
+
+        // Validate that endDate is not earlier than startDate.
+        if (endDate < startDate) {
+            alert("End date cannot be earlier than start date.");
+            return;
+        }
+
+        currentPage = 1;
+        updateTableDisplay();
+    });
+
+
+        // Pagination event listeners
+        document.getElementById("itemsPerPage").addEventListener("change", function () {
+            itemsPerPage = parseInt(this.value);
+            currentPage = 1;
+            updateTableDisplay();
+        });
+        document.getElementById("prevPage").addEventListener("click", function () {
+            if (currentPage > 1) {
+                currentPage--;
+                updateTableDisplay();
+            }
+        });
+        document.getElementById("nextPage").addEventListener("click", function () {
+            var filteredRows = filterRows();
+            if (currentPage * itemsPerPage < filteredRows.length) {
+                currentPage++;
+                updateTableDisplay();
+            }
+        });
+
+        updateTableDisplay();
+
+        // QR Code Modal Handling
+        var qrModal = document.getElementById("qrCodeModal");
+        var modalImg = document.getElementById("modalImage");
+        var closeModal = document.querySelector("#qrCodeModal .close");
+        document.querySelectorAll(".qr-code-link").forEach(link => {
+            link.addEventListener("click", function (event) {
+                event.preventDefault();
+                var qrSrc = this.getAttribute("data-qrcode");
+                if (qrSrc) {
+                    qrModal.style.display = "block";
+                    modalImg.src = qrSrc;
+                }
+            });
+        });
+        closeModal.addEventListener("click", function () {
+            qrModal.style.display = "none";
+        });
+        window.addEventListener("click", function (event) {
+            if (event.target === qrModal) {
+                qrModal.style.display = "none";
+            }
+        });
+
+            document.querySelectorAll(".off-toggle").forEach(toggle => {
+        toggle.addEventListener("change", async function () {
+            const visitorId = this.getAttribute("data-id");
+            const row = this.closest("tr");
+            // Determine new status: checked means "Departed", unchecked means "Active"
+            const newStatus = this.checked ? "Departed" : "Active";
+            try {
+                const response = await fetch(`/Visitor/UpdateStatus/${visitorId}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    // Update only the text in the status span.
+                    const statusSpan = row.querySelector('td[data-label="Status"] .status-text');
+                    if (statusSpan) {
+                        statusSpan.textContent = newStatus;
+                        // Optionally, update the class for styling:
+                        if (newStatus === "Departed") {
+                            statusSpan.classList.remove("status-active");
+                            statusSpan.classList.add("status-departed");
+                            // Disable the toggle if it's departed:
+                            this.disabled = true;
+                        } else {
+                            statusSpan.classList.remove("status-departed");
+                            statusSpan.classList.add("status-active");
+                            this.disabled = false;
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error("Error updating status:", error);
+            }
+        });
+    });
+
+    });
+
+</script>

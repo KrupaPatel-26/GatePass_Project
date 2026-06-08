@@ -1,0 +1,88 @@
+/* Overall page styling */
+body, h1, h2, p, a {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background: #f2f2f2;
+    color: #333;
+}
+
+/* Home container: two-column flex layout */
+.home-container {
+    max-width: 1000px;
+    height:500px;
+    margin: 50px;
+    padding: 40px 20px;
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    justify-items:center;
+    justify-content: space-between;
+    
+}
+
+/* Left column for welcome text */
+.home-left {
+    flex: 1;
+    text-align: center;
+    padding-right: 20px;
+}
+
+    .home-left h1 {
+        font-size: 3.05rem;
+        color: #007bff; /* Dark blue */
+        margin-bottom: 10px;
+        margin-left:56px
+    }
+    .home-left img {
+        height: 150px;
+        width: 180px;
+        margin-left: 56px
+    }
+
+    .home-left h2 {
+        font-size: 2rem;
+        color: #333;
+        margin-left: 56px
+    }
+
+/* Right column for options */
+.home-right {
+    flex: 1;
+    text-align: left;
+    padding-left: 20px;
+}
+
+/* Options container */
+.home-options {
+    gap: 50px;
+    text-align: left;
+    display: flex;
+    flex-direction: row; /* Arrange items horizontally */
+    justify-content: center; /* Center them horizontally */
+    align-items: center;
+    margin-top:70px;
+
+}
+
+
+/* Button styling for options */
+.btn {
+    display: flex;
+    padding: 8px 20px;
+    margin-bottom: 2px;
+    font-size: 1.05rem;
+    background-color: white;
+    color: dodgerblue;
+    border: 0.1px solid darkgray;
+    text-decoration: none;
+    border-radius: 61px;
+    transition: background-color 0.3s ease;
+    justify-self: center;
+
+}
+
+ 

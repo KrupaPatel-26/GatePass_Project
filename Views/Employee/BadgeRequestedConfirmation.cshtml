@@ -1,0 +1,347 @@
+﻿@model List<GatePass.Models.NewEmployee>
+
+<!-- Link the main CSS files and Font Awesome -->
+<link rel="stylesheet" href="~/css/visitor-list.css" />
+<link rel="stylesheet" href="~/css/visitor-list-filter.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+<div class="visitor-list-container" style="box-shadow: 0px 4px 6px gray;">
+    <img src="~/L&Tlogo.png" alt="Logo" />
+
+    <!-- Search Bar and Items Per Page -->
+    <div class="search-items-container">
+        <!-- Search Bar (left) -->
+        <input type="text" id="searchInput" placeholder="Search by Name" class="search-bar" />
+        <!-- Items Per Page (right) -->
+        <div class="items-per-page-group">
+            <label for="itemsPerPage">Items per page:</label>
+            <select id="itemsPerPage" class="items-per-page">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="15">15</option>
+                <option value="20">20</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Filter Container -->
+    <div class="filter-container">
+        <!-- Status Filter -->
+        <div class="status-filter" style="display:inline-block; margin-right: 20px;">
+            <label for="statusFilter">Filter by Badge Status:</label>
+            <select id="statusFilter">
+                <option value="all">All</option>
+                <!-- Assume employees with active (requested) badges have status "requested" -->
+                <option value="requested">Requested</option>
+                <!-- When badge has been processed, status becomes "issued" -->
+                <option value="issued">Issued</option>
+            </select>
+        </div>
+        <!-- Joining Date Filter -->
+        <div class="arrival-filter">
+            <label for="joiningFilter">Filter by Joining Date:</label>
+            <select id="joiningFilter">
+                <option value="all">All</option>
+                <option value="today">Today</option>
+                <option value="thisWeek">This Week</option>
+                <option value="thisMonth">This Month</option>
+                <option value="thisYear">This Year</option>
+                <option value="custom">Custom</option>
+            </select>
+            <!-- Custom Date Inputs (hidden by default) -->
+            <div id="customDateInputs">
+                <input type="date" id="startDate"> to
+                <input type="date" id="endDate">
+                <button id="applyDateFilter">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating '+' Button for new Employee Badge Request -->
+    <a href="/Employee/EmployeePass" class="add-visitor-btn">+</a>
+
+    <!-- Employee Badge Table -->
+    <table class="visitor-table">
+        <thead>
+            <tr>
+                <th>profile Image</th>
+                <th>Employee Name</th>
+                <th>Department</th>
+                <th>Joining Date</th>
+                <th>Email</th>
+                <th>Phone Number</th>
+                <th>Badge Status</th>
+                
+            </tr>
+        </thead>
+        <tbody id="visitorTableBody">
+            
+            @foreach (var employee in Model)
+            {
+                // Assume employee.Status: "issued" if badge has been processed, otherwise "requested"
+                <tr data-status="@(employee.Status == "issued" ? "issued" : "requested")" data-joining="@employee.JoiningDate.ToString("yyyy-MM-dd")">
+                    <td data-label="Image">
+                        @if (employee.ImageData != null && employee.ImageData.Length > 0)
+                        {
+                            var base64 = Convert.ToBase64String(employee.ImageData);
+                            var imgSrc = $"data:{employee.ImageContentType};base64,{base64}";
+                            <img src="@imgSrc" alt="Employee Image" style="width:80px;height:auto;" />
+                        }
+                        else
+                        {
+                            <p>No image</p>
+                        }
+                    </td>
+                    <td data-label="Employee Name">@employee.FullName</td>
+                    <td data-label="Department">@employee.Department</td>
+                    <td data-label="Joining Date">@employee.JoiningDate</td>
+                    <td data-label="Email">@employee.Email</td>
+                    <td data-label="Phone Number">@employee.PhoneNumber</td>
+                    <td data-label="Badge Status">
+                        @if (employee.Status == "issued")
+                        {
+                            <!-- If badge is issued, show a checked, disabled toggle with label "Issued" -->
+                            <label class="switch">
+                                <input type="checkbox" checked disabled>
+                                <span class="slider"></span>
+                            </label>
+                            <span class="status-departed">Issued</span>
+                        }
+                        else
+                        {
+                            <!-- Active badge request: toggle to mark as issued -->
+                            <label class="switch">
+                                <input type="checkbox" class="off-toggle" data-id="@employee.Id">
+                                <span class="slider"></span>
+                            </label>
+                        }
+                    </td>
+                   
+                   
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- Pagination Controls -->
+    <div class="pagination">
+        <button id="prevPage">Previous</button>
+        <span id="pageNumber">1</span>
+        <button id="nextPage">Next</button>
+    </div>
+    <div class="home" style="text-align:right; font-size:30px" ;>
+        <a href="/Home/Index"><i class="fas fa-home"></i></a>
+    </div>
+</div>
+
+<!-- (Optional) Modal for QR Code if needed -->
+<div id="qrCodeModal" class="modal">
+    <span class="close">&times;</span>
+    <img class="modal-content" id="modalImage" alt="QR Code" />
+    <div id="caption"></div>
+</div>
+
+<script>
+        document.addEventListener("DOMContentLoaded", function () {
+        var currentPage = 1;
+        var itemsPerPage = parseInt(document.getElementById("itemsPerPage").value);
+        var allRows = Array.from(document.querySelectorAll("#visitorTableBody tr"));
+        var now = new Date();
+
+    function filterRows() {
+                var searchValue = document.getElementById("searchInput").value.toLowerCase().trim(); // Trimmed and lowercased
+                var statusFilter = document.getElementById("statusFilter").value.toLowerCase().trim(); // Trimmed and lowercased
+                var joiningFilter = document.getElementById("joiningFilter").value.toLowerCase().trim(); // Trimmed and lowercased
+                var startDateValue = document.getElementById("startDate").value;
+                var endDateValue = document.getElementById("endDate").value;
+
+                return allRows.filter(row => {
+                    var name = row.querySelector("td[data-label='Employee Name']").textContent.toLowerCase().trim(); // Trimmed and lowercased
+                    if (!name.includes(searchValue)) return false;
+
+                    var rowStatus = row.getAttribute("data-status").toLowerCase().trim(); // Trimmed and lowercased
+                    if (statusFilter !== "all" && rowStatus !== statusFilter) return false;
+
+                    var joiningStr = row.getAttribute("data-joining");
+                    if (!joiningStr) return false;
+
+                    var joiningDate = new Date(joiningStr);
+
+                    if (joiningFilter !== "all") {
+                        switch (joiningFilter) {
+                            case "today":
+                                if (joiningDate.toDateString() !== now.toDateString()) return false;
+                                break;
+                            case "thisweek":
+                                var dayOfWeek = now.getDay() || 7;
+                                var monday = new Date(now);
+                                monday.setDate(now.getDate() - dayOfWeek + 1);
+                                var sunday = new Date(monday);
+                                sunday.setDate(monday.getDate() + 6);
+                                if (joiningDate < monday || joiningDate > sunday) return false;
+                                break;
+                            case "thismonth":
+                                if (joiningDate.getMonth() !== now.getMonth() || joiningDate.getFullYear() !== now.getFullYear()) return false;
+                                break;
+                            case "thisyear":
+                                if (joiningDate.getFullYear() !== now.getFullYear()) return false;
+                                break;
+                            case "custom":
+                                if (!startDateValue || !endDateValue) {
+                                    return false; // Don't filter if either date is missing
+                                }
+                                var start = new Date(startDateValue);
+                                var end = new Date(endDateValue);
+
+                                if (isNaN(start) || isNaN(end)) {
+                                    alert("Invalid date format. Please use YYYY-MM-DD.");
+                                    return false; // handle invalid date
+                                }
+
+                                if (end < start) {
+                                    alert("End date cannot be earlier than start date.");
+                                    return false;
+                                }
+
+                                if (joiningDate.getTime() < start.getTime() || joiningDate.getTime() > end.getTime()) return false;
+                                break;
+                        }
+                    }
+                    return true;
+                });
+            }
+
+        function updateTableDisplay() {
+            var filteredRows = filterRows();
+            allRows.forEach(row => row.style.display = "none");
+            filteredRows.forEach((row, index) => {
+                if (index >= (currentPage - 1) * itemsPerPage && index < currentPage * itemsPerPage) {
+                    row.style.display = "";
+                }
+            });
+            document.getElementById("pageNumber").textContent = currentPage;
+        }
+
+        // Event Listeners:
+        document.getElementById("searchInput").addEventListener("keyup", function () {
+            currentPage = 1;
+            updateTableDisplay();
+        });
+
+        document.getElementById("statusFilter").addEventListener("change", function () {
+            currentPage = 1;
+            updateTableDisplay();
+        });
+
+        document.getElementById("joiningFilter").addEventListener("change", function () {
+            currentPage = 1;
+            if (this.value === "custom") {
+                document.getElementById("customDateInputs").style.display = "inline-block";
+            } else {
+                document.getElementById("customDateInputs").style.display = "none";
+            }
+            updateTableDisplay();
+        });
+
+        document.getElementById("applyDateFilter").addEventListener("click", function () {
+            var startDateValue = document.getElementById("startDate").value;
+            var endDateValue = document.getElementById("endDate").value;
+
+            if (!startDateValue || !endDateValue) {
+                alert("Please select both a start and an end date.");
+                return;
+            }
+
+            var start = new Date(startDateValue);
+            var end = new Date(endDateValue);
+
+            if (isNaN(start) || isNaN(end)) {
+                alert("Invalid date format. Please use YYYY-MM-DD.");
+                return;
+            }
+
+            if (end < start) {
+                alert("End date cannot be earlier than start date.");
+                return;
+            }
+
+            currentPage = 1;
+            updateTableDisplay();
+        });
+
+
+        document.getElementById("itemsPerPage").addEventListener("change", function () {
+            itemsPerPage = parseInt(this.value);
+            currentPage = 1;
+            updateTableDisplay();
+        });
+
+        document.getElementById("prevPage").addEventListener("click", function () {
+            if (currentPage > 1) {
+                currentPage--;
+                updateTableDisplay();
+            }
+        });
+
+        document.getElementById("nextPage").addEventListener("click", function () {
+            var filteredRows = filterRows();  // Use filtered rows for pagination
+            if (currentPage * itemsPerPage < filteredRows.length) {
+                currentPage++;
+                updateTableDisplay();
+            }
+        });
+
+        // Toggle Switch Event Listeners (Important):
+        document.querySelectorAll(".off-toggle").forEach(toggle => {
+            toggle.addEventListener("change", async function () {
+                const employeeId = this.getAttribute("data-id");
+                const row = this.closest("tr");
+                const newStatus = this.checked ? "issued" : "requested"; // Lowercase for consistency
+
+                try {
+                    const response = await fetch(`/Employee/UpdateStatus/${employeeId}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ status: newStatus })
+                    });
+
+                    if (!response.ok) { // Check for HTTP errors
+                        const errorText = await response.text();
+                        throw new Error(`HTTP error ${response.status}: ${errorText}`); // Throw error with details
+                    }
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        // Update UI:
+                        let statusCell = row.querySelector('td[data-label="Badge Status"]');
+                        statusCell.innerHTML = `
+                            <label class="switch">
+                                <input type="checkbox" class="off-toggle" data-id="${employeeId}" ${newStatus === "issued" ? 'checked disabled' : ''}>
+                                <span class="slider"></span>
+                            </label>
+                            <span class="status-text">${newStatus}</span>`;
+
+                        // Update the row's data-status attribute:
+                        row.setAttribute("data-status", newStatus);
+
+                        // Re-apply filters to reflect the status change:
+                        updateTableDisplay();
+
+                    } else {
+                        console.error("Server-side update failed:", result.message || "Unknown error");
+                        // Optionally revert the toggle back:
+                        this.checked = !this.checked; // Revert the toggle
+                        alert("Status update failed. Please try again."); // Alert the user
+                    }
+
+                } catch (error) {
+                    console.error("Error updating status:", error);
+                    this.checked = !this.checked; // Revert the toggle
+                }
+            });
+        });
+
+        updateTableDisplay(); // Initial display
+    });
+    </script>

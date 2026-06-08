@@ -1,0 +1,80 @@
+﻿/* -----------------------------
+   Filter Container Styling
+------------------------------ */
+.filter-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    gap: 10px; /* Optional: adds space between filter groups */
+}
+
+/* -----------------------------
+   Status Filter Styling
+------------------------------ */
+.status-filter {
+    display: inline-block;
+}
+
+    .status-filter label {
+        font-size: 14px;
+        margin-right: 8px;
+    }
+
+    .status-filter select {
+        padding: 6px 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 14px;
+    }
+
+/* -----------------------------
+   Arrival Filter Styling
+------------------------------ */
+.arrival-filter {
+    display: inline-block;
+}
+
+    .arrival-filter label {
+        font-size: 14px;
+        margin-right: 8px;
+    }
+
+    .arrival-filter select {
+        padding: 6px 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 14px;
+    }
+
+/* -----------------------------
+   Custom Date Inputs Styling
+------------------------------ */
+#customDateInputs {
+    margin-top: 5px;
+    display: none; /* Initially hidden; toggle via JavaScript when "custom" is selected */
+}
+
+    #customDateInputs input[type="date"] {
+        padding: 4px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 14px;
+        margin-right: 5px;
+    }
+
+    #customDateInputs button {
+        padding: 6px 12px;
+        border: none;
+        background-color: #007bff;
+        color: #fff;
+        border-radius: 4px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+    }
+
+        #customDateInputs button:hover {
+            background-color: #0056b3;
+        }

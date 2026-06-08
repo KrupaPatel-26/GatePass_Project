@@ -1,0 +1,71 @@
+﻿@model GatePass.Models.NewEmployee
+
+@{
+    ViewBag.Title = "Employee Badge Request";
+}
+
+<link rel="stylesheet" href="~/css/employee-badge-request.css" />
+
+<div class="badge-request-container">
+    <form asp-action="RequestBadge" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <img src="~/L&Tlogo.png" alt="Logo" class="badge-logo" />
+        <h2>Employee Badge Request Form</h2>
+
+        <!-- Grid for first 6 fields arranged in 2 columns with 3 entries per column -->
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="FullName">Full Name:</label>
+                <input type="text" id="FullName" name="FullName" value="@Model?.FullName" required />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label for="Department">Department:</label>
+                <input type="text" id="Department" name="Department" value="@Model?.Department" required />
+                <span asp-validation-for="Department" class="text-danger"></span>
+
+            </div>
+            <div class="form-group">
+                <label for="Email">Email:</label>
+                <input type="email" id="Email" name="Email" value="@Model?.Email" required />
+                <span asp-validation-for="Email" class="text-danger"></span>
+
+            </div>
+            <div class="form-group">
+                <label for="PhoneNumber">Phone Number:</label>
+                <input type="text" id="PhoneNumber" name="PhoneNumber" value="@Model?.PhoneNumber" required />
+                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+
+            </div>
+            <div class="form-group">
+                <label for="JoiningDate">Joining Date:</label>
+                <input type="date" id="JoiningDate" name="JoiningDate" value="@(Model != null ? Model.JoiningDate.ToString("yyyy-MM-dd") : "")" required />
+                <span asp-validation-for="JoiningDate" class="text-danger"></span>
+
+            </div>
+            <div class="form-group">
+                <label for="SbuUnit">Sbu Unit:</label>
+                <input type="text" id="SbuUnit" name="SbuUnit" value="@Model?.SbuUnit" required />
+                <span asp-validation-for="SbuUnit" class="text-danger"></span>
+
+            </div>
+        </div>
+
+        <!-- Aadharcard field (full width) -->
+        <div class="form-group">
+            <label for="aadharcard">Aadharcard Number:</label>
+            <input type="text" id="aadharcard" name="aadharcard" value="@Model?.aadharcard" required />
+        </div>
+
+        <!-- Photo -->
+        <div class="form-group">
+            <label for="EmployeeImage">Upload Employee Image:</label>
+            <input type="file" id="EmployeeImage" name="EmployeeImage" accept="image/*" />
+        </div>
+
+        <!-- Submit Button -->
+        <div class="form-group submit-group">
+            <button type="submit">Request Badge</button>
+        </div>
+    </form>
+</div>
